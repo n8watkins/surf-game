@@ -68,6 +68,7 @@ kbd{font:800 17px Figtree,sans-serif;min-width:46px;padding:9px 13px;border-radi
 
 /* ---- sheets and results ---- */
 .sheet{display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:14px;overflow-y:auto;touch-action:pan-y;padding:var(--t) var(--r) var(--b) var(--l);background:#06262cb8;text-align:center}.sheet>*{flex:none}
+.over #title,.over .sheet:not(#set){visibility:hidden}
 .sheet h2{font-size:clamp(34px,9vh,58px)}.sheet .goals{text-align:left}.more{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.more button,.plain{padding:0 17px;min-height:46px;border-radius:99px;background:#fff4dc26}.more button:hover,.plain:hover{background:#fff4dc40}
 .panel{position:fixed;left:0;top:0;bottom:0;width:min(560px,56vw);display:flex;flex-direction:column;justify-content:safe center;align-items:flex-start;gap:10px;overflow-y:auto;touch-action:pan-y;padding:var(--t) 24px var(--b) var(--l);background:linear-gradient(90deg,#06262cd9 0,#06262c99 66%,#06262c00)}.panel>*{flex:none}
 .panel h2{font-size:clamp(27px,min(4vw,9vh),50px)}#dscore{font-size:clamp(46px,min(8vw,18vh),100px);color:var(--sun)}#dbest,#dtricks{font-weight:700}.panel .go2{margin-top:6px;flex-wrap:wrap}.panel .main,.panel #next{font-size:clamp(20px,min(2.4vw,6vh),29px)}
