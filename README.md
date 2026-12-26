@@ -1,39 +1,72 @@
 # Offshore
 
-A realistic surfing game in plain JavaScript, WebGL 2 and Web Audio. No engine, no library, no build step, no asset files.
-The waves, coast, surfer, dolphins, music and every sound are made in code. A sibling of [Coldsmoke](https://github.com/n8watkins/coldsmoke).
+A realistic surfing game for the browser, on a phone or a computer. Plain JavaScript, WebGL 2 and Web Audio: no engine, no library, no build step.
+The waves, coasts, surfer, dolphins, music and every sound are made in code. A sibling of [Coldsmoke](https://github.com/n8watkins/coldsmoke).
 
 *Offshore* is the wind surfers wait for: it blows from the land and holds the wave open.
 
-![In the barrel at Skeleton Bay](docs/barrel.jpg)
+![In the barrel at Uluwatu](docs/barrel.jpg)
 
-## The breaks
+## Playing
 
-Waikiki, Uluwatu, Pipeline, Teahupo'o and Skeleton Bay. All are lefts. Each has three goals, for bronze, silver and gold.
+**Learn to surf** is a first wave that teaches one move at a time. Time all but stops until you have begun each move, and you cannot fall.
 
-## Controls
+Then five breaks, all lefts, each with its own coast, light, water and three goals for bronze, silver and gold:
+Waikiki, Uluwatu, Pipeline, Teahupo'o and Skeleton Bay.
 
-| | Keyboard | Touch | Gamepad |
+You push the way you want to go. The wave is on your left.
+
+| | Touch | Keyboard | Gamepad |
 | --- | --- | --- | --- |
-| Carve; in the air, spin | A D or left, right | Drag | Left stick |
-| Stall, to drop back into the barrel; also tightens a turn | S or down | Stall | Stick back |
-| Trim for speed | W or up | | Stick forward |
-| Launch off the lip: hold while climbing | Space | Jump | A |
-| Grab | Z X C or J K L | Grab | X Y B |
-| Pause, start again, sound | Esc, R, M | Pause | Start |
+| Climb, drop | Left thumb: left, right | A D or arrows | Left stick |
+| Race ahead | Up | W | |
+| Stall, to let the barrel catch you | Down | S | |
+| Cut back | Down and to a side | S with A or D | |
+| Jump off the lip: hold while climbing | Jump | Space | A |
+| Spin in the air | Left, right | A D | Left stick |
+| Grab in the air | The same button | Space, or Z X C, J K L | A, or X Y B |
+| Pause, start again, mute | Pause | P or Esc, R, M | Menu |
 
-## Run it
+Something new in a row of tricks raises what all of them are worth; the same thing again counts for less.
+Settings has Low, Medium and High graphics (Auto picks for the device), sound, music, and Easy riding, which keeps you ahead of the foam.
 
-`node tools/serve.mjs`, then open http://localhost:8080. Opening `index.html` directly works too.
+## Running it
 
-`node tests/play.cjs` needs Playwright. A bot rides every break, and it saves pictures at desktop, sideways and upright phone sizes in `shots/`.
+```
+node tools/serve.mjs
+```
 
-## How the wave works
+and open http://localhost:8080. Any static server does; opening the file directly does not, because browsers load modules only from a server.
+`?q=low`, `?q=medium` or `?q=high` fixes the graphics level.
 
-- `s` is metres ahead of the breaking point, and the wave stays still while the world moves past.
-- The face at each `s` is one arc (`Ef`, `Hf`, `shape`). On the shoulder it is gentle; nearer the curl it stands up, throws and closes into a tube.
-  The same functions are in the shader and in the ride, so what you see is what you surf. Change one, change both.
-- `LEVELS` sets height, tube length, how far the lip throws, speed, light and coast. Add an entry to add a break.
-- `step` is the ride, `breathe` the spit, `swim` the dolphins, `drive` the bot.
-- The loop draws fewer pixels when frames run slow.
-- Best scores and goals are kept in the browser's local storage. The one outside resource is a pair of Google Fonts, with fallbacks.
+## Testing
+
+```
+node --test tests/ride.test.mjs    the ride itself, without graphics
+node tests/play.cjs                the real page, played with keys and by a bot, at four screen sizes (needs Playwright)
+```
+
+`dev/ride.html`, `dev/sea.html` and `dev/surfer.html` show one part each. `window.go({...})` in them sets up a moment and draws it.
+
+## How it works
+
+The wave stands still and the world moves past it: `x` runs along the crest, 0 where it breaks. A cut across it at any `x` is one arc, from flat water
+through a vertical wall to a ceiling, and past that a falling lip. How far the arc goes is what makes a shoulder, a wall or a barrel.
+`wave.js` has these functions twice, for the shader and for the ride, so what you see is what you surf. **Change one, change both.**
+
+| | |
+| --- | --- |
+| `breaks.js` | The five breaks as data: size, how hollow, speed, light, water, goals. Add an entry to add a break |
+| `wave.js` `ride.js` | Shape of the wave. The ride on it: turning, speed, tricks, points, foam, spit, and a bot |
+| `lesson.js` | The first wave, step by step |
+| `water.js` `wake.js` `spray.js` | The sea and the light in it, tracks and foam that move with the water, everything thrown into the air |
+| `sky.js` `land.js` `life.js` | Scattered sunlight and clouds, baked once per break. The coasts. Dolphins and birds |
+| `sdf.js` `body.js` `board.js` `surfer.js` | The surfer, sculpted as distance fields and meshed at start-up, and how skin, cloth and board take the light |
+| `pose.js` `rig.js` `cinema.js` | Balance and stances, board and leash, the cameras |
+| `view.js` `post.js` `gl.js` | The passes of a frame, the lens and the film |
+| `governor.js` | Trades resolution for speed so that the ride stays smooth |
+| `audio.js` | Sea, barrel, board, splashes, and a surf tune on plucked strings |
+| `input.js` `ui.js` `game.js` `main.js` | Thumbs, keys and pads; words and buttons; the game around it all |
+
+Scores and settings stay in the browser's local storage. The one outside resource is a pair of Google Fonts, with fallbacks. The pictures in `img/` are
+taken from the game.

@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><title>Offshore: the surfer on their own</title>
+<style>html,body{margin:0;height:100%;background:#000;color:#fff;font:14px sans-serif}canvas{width:100vw;height:100vh;display:block}#e{position:fixed;left:8px;top:8px;white-space:pre-wrap}</style><canvas id="c"></canvas><div id="e"></div>
+<script type="module">
+import { gl, initGL, caps, pendingPrograms, Target, fmtHDR, fmtDepth } from '../js/gl.js'; import { Wave } from '../js/wave.js'; import { View } from '../js/view.js'; import { BREAKS } from '../js/breaks.js'; import { Surfer, LOOKS } from '../js/surfer.js'; import { Pose } from '../js/pose.js';
+const q=new URLSearchParams(location.search), cv=document.getElementById('c');
+window.go=async(o={})=>{ try{
+  if(!window.V){ initGL(cv); window.V=new View(q.get('q')||'high'); window.SU=new Surfer(q.get('q')||'high'); for(const p of pendingPrograms) p.finish(); V.water.bake(); const t=performance.now(); SU.build(); console.log('body ms',performance.now()-t|0,'tris',SU.tris); V.casters.push(SU); V.solids.push(SU); V.place(BREAKS[o.b??0]); SU.env=V.sky.env.tex; SU.shadowT=V.shadow; V.water.draw=()=>{}; }
+  if(o.b!=null&&V.b!==BREAKS[o.b]) V.place(BREAKS[o.b]); SU.look=LOOKS[o.look||'vest']; const w=new Wave(V.b.wave); const W=innerWidth,H=innerHeight; cv.width=W; cv.height=H; V.post.resize(W*2,H*2);
+  if(o.pose){ const P=new Pose(); const m=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]); const w=typeof o.pose==='string'?{[o.pose]:1}:o.pose; for(let i=0;i<120;i++) P.update(1/60,w,o.up||[0,1,0],m,{touch:o.touch||[null,null],free:o.free||0}); SU.bones=P.out; SU.board=m; }
+  if(o.sun) V.light.S=o.sun; const a=o.turn||0, d=o.d||2.6, y=o.y??0.85, h=o.h??0.25; const cam={fov:o.fov||0.75,pos:[Math.sin(a)*d,y+h*d,Math.cos(a)*d],at:o.at||[0,y,0]}; V.frame({cam,wave:w,W,H,clock:1,dt:0.016,me:{pos:[0,0.8,0],sun:1,n:[0,1,0]},run:0,noRefl:true}); gl.finish(); return gl.getError(); }catch(e){ document.getElementById('e').textContent=e.stack; return 'ERR '+e.stack; } };
+if(!q.has('wait')) go({turn:+(q.get('turn')||0)});
+</script>
