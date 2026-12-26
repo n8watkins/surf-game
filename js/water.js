@@ -118,6 +118,7 @@ void main(){
   // Sun on this point, unless the lip is in the way. What the lip lets through is green.
   vec3 S=uSun.xyz; bool own=reg>0.5&&reg<1.5&&th>2.9; vec4 m=meet(vP+N0*0.04,S,own); float sun=1.0-min(m.x,1.0); vec3 leak=vec3(0.0);
   if(m.x>0.0) leak=uSunCol.rgb*uGlow.rgb*exp(-uAbs.rgb*uShape.z*uWave.x*1.2)*0.75*min(m.x,1.0)*ss(1.5,2.7,m.z);
+  if(own) leak=max(leak,uSunCol.rgb*uGlow.rgb*exp(-uAbs.rgb*uShape.z*uWave.x*1.2)*0.75*ss(0.0,-0.35,dot(N0,S))); // the sheet it lies on, lit from outside
   float shade=1.0; if(uMe.w>0.01){ vec3 q=(uShadowM*vec4(vP+N0*0.03,1.0)).xyz; if(all(lessThan(abs(q-0.5),vec3(0.5)))){ float e=uWakeWin.z; shade=0.0; for(int i=0;i<4;i++) shade+=texture(uShadowT,q+vec3((float(i&1)-0.5)*e,(float(i>>1)-0.5)*e,-0.0015)); shade*=0.25; } }
   float ndl=max(dot(N0,S),0.0)*sun*shade, ao=clamp(vI.w,0.0,1.0), thick=max(vI.z,0.02); vec2 toMe=vec2(length(vP-uMe.xyz),0.0); ao*=1.0-0.45*exp(-toMe.x*toMe.x*3.0)*(1.0-uMeN.w);
   thick*=clamp(1.0-0.30*(rb.z+0.5*rc.z*near)*steep,0.35,1.8); vec3 dark=uDeep.rgb*(uSkyUp.rgb*ao*1.1+(uSunCol.rgb*ndl+leak)*0.75), thru=through(thick,V)*mix(1.0,0.22,ss(0.95,0.15,ao)); thru*=reg<0.5?0.35:mix(0.35,1.0,ss(0.0,0.4,max(th,step(1.5,reg)*3.0)));

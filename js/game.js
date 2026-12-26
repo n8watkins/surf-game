@@ -60,7 +60,7 @@ export class Game {
 
   // ---- what happens on the wave ------------------------------------------------------------------------------------------------
   hear(n, d) {
-    const mine = this.state === 'run' || this.state === 'lesson', { rig, SP, cam, V, ui } = this; this.lesson?.hear(n); if (!rig || rig.ride !== this.ride) return; if (mine) this.sound.hear(n, d); const lens = (k, s) => { if (mine) V.post.splash(k, s); };
+    const mine = this.state === 'run' || this.state === 'lesson', { rig, SP, cam, V, ui } = this; this.lesson?.hear(n); if (!rig || rig.ride !== this.ride) return; if (mine) this.sound.hear(n, d); const lens = (k, s) => { if (mine) V.post.splash(k, s); }, feel = { lip: d.good && 12, land: 25, fall: 60, spat: 30 }[n]; if (mine && feel && this.input.device === 'touch') try { navigator.vibrate?.(feel); } catch { /* not in every frame */ }
     if (n === 'lip') { rig.throwUp(SP, d.good ? 60 : 18, 4); cam.shake = max(cam.shake, d.good ? 0.55 : 0.25); if (d.good) lens(5, 0.8); }
     if (n === 'launch') { rig.throwUp(SP, 36, 3); lens(3, 0.7); } if (n === 'land') { rig.landed = 1; rig.throwUp(SP, 55, 3); cam.shake = 0.7; lens(8, 1); }
     if (n === 'fall') { cam.shake = 0.9; lens(30, 1.4); if (mine) { ui.say(d.why === 'foam' ? 'Caught by the foam' : d.why === 'sideways' ? 'Landed sideways' : 'Under the lip', 1.6, 'bad'); ui.combo(null); } }
@@ -78,8 +78,8 @@ export class Game {
     const { ride, rig, SP, WK, ui, lesson, state } = this, R = ride.R, mine = state === 'run' || state === 'lesson'; this.fade += clamp(this.to - this.fade, -dt * 3.6, dt * 5.5); if (state === 'pause') return; let push = I || (mine ? this.input.poll(dt, !!R.air) : this.bot.think()); this.clock += dt;
     let k = 1; if (lesson && mine) { k = lesson.update(dt, push); push = lesson.aim(push); if (lesson.over && lesson.gt <= 0) { this.lesson = null; return this.taught(); } } const h = dt * k, n = max(1, Math.ceil(h / 0.0085)); for (let i = 0; i < n; i++) ride.step(h / n, push); this.rate = k;
     rig.update(max(h, 1e-4), { light: this.V.light }); if (h > 1e-4) { rig.splash(h, SP, WK); SP.step(h, -3.4); this.LF.step(h, ride, SP, (a, b) => mine && this.sound.hear(a, b)); WK.update(h); }
-    // The picture is moved a little, clear of the words or of the left thumb.
-    const asp = innerWidth / innerHeight; this.eye = mine ? this.cam.update(dt, rig, ride, asp) : this.cine.update(dt, rig, ride, asp); { const s = mine ? (this.input.device === 'touch' && asp > 1 ? [-0.15 * (1 - this.cam.in), 0] : [0, 0]) : ui.room(); this.eye.shift = s[0]; this.eye.lift = s[1]; } this.flash = max(0, this.flash - dt * 0.8);
+    // The picture is moved a little, clear of the words, of the card in the lesson and of the left thumb.
+    const asp = innerWidth / innerHeight; this.eye = mine ? this.cam.update(dt, rig, ride, asp) : this.cine.update(dt, rig, ride, asp); { const s = mine ? (this.input.device === 'touch' && asp > 1 ? [-0.15 * (1 - this.cam.in), 0] : [0, 0]) : ui.room(); const low = state === 'lesson' ? (R.air ? 0.34 : 0.10) : 0; this.low = lerp(this.low || 0, low, 1 - exp(-dt * 4)); this.eye.shift = s[0]; this.eye.lift = s[1] + this.low; } this.flash = max(0, this.flash - dt * 0.8);
     this.sound.tick(dt, { ride, inside: mine ? this.cam.in : 0, calm: !mine }); if (state === 'run') { ui.ride(ride, dt); if (R.left <= 0 && !R.air && !R.tube && !R.crash) this.finish(); } if (state === 'lesson') ui.lesson(this.lesson, dt); ui.hands(this.input, ride);
   }
   paint(dt = 0.016) {

@@ -17,7 +17,7 @@ const STEPS = [
   { say: 'The lip is throwing. Pull back to stall, and let it cover you', dir: [0, -1], keys: ['S'], begin: (r) => { r.open = 3.17; }, ready: (R, t, r) => r.wave.B > 2.7 && R.s < 7 * r.wave.K, done: (R) => R.tube > 0.9, well: "You're in the barrel" },
   { say: 'Let go to stay in it. Push up to race out', dir: [0, 1], keys: ['W'], begin: (r) => { r.R.spit.wait = 0; }, rest: 0.8, done: (R, t) => t.ev.out, well: 'Out in the light' },
   { say: 'Hold the button while you climb, and the lip launches you', dir: [-1, 0.15], keys: ['Space', 'A'], button: true, begin: (r) => { r.open = 0.95; }, ready: (R, t, r) => r.wave.B < 1.7 && R.s > 0, rest: 0.6, go: (I) => I.jump > 0 && I.x < -0.3, done: (R, t) => t.ev.launch, twice: true },
-  { say: 'Push left or right to spin. Press again to grab', dir: 'spin', keys: ['A', 'D', 'Space'], button: true, rest: 0, slow: 0.34, go: () => false, done: (R, t) => t.ev.land, well: 'Landed' },
+  { say: 'Push left or right to spin. Press again to grab the board', touch: 'Push left or right to spin. Grab takes hold of the board', dir: 'spin', keys: ['A', 'D', 'Space'], button: true, rest: 0, slow: 0.34, go: () => false, done: (R, t) => t.ev.land, well: 'Landed' },
 ];
 
 export class Lesson {
