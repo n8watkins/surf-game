@@ -150,7 +150,8 @@ export function shorts(x, y, z) {
 export function hair(x, y, z) {
   headAt(x, y, z); const X = hx, Y = hy - 0.075, Z = hz - 0.012, ax = abs(X); let d = ellipsoid(X, Y - 0.030, Z + 0.020, 0.0840, 0.0945, 0.1050);
   d = smin(d, ellipsoid(ax, Y + 0.040, Z + 0.058, 0.0660, 0.0660, 0.0440), 0.030); d = smin(d, ellipsoid(ax - 0.060, Y + 0.012, Z + 0.030, 0.0260, 0.0480, 0.0360), 0.020); if (d > 0.04) return d;
-  const an = atan2(X, Y + 0.02), back = -Z, l = an * 11 + 1.6 * sin(back * 30 + an * 2) + 0.8 * sin(back * 71 + an * 5); d -= 0.0040 * (abs(sin(l)) - 0.55) + 0.0022 * (abs(sin(l * 2.3 + 1)) - 0.5) + 0.0015 * sin(l * 5.1 + back * 60);
+  // Locks run from the middle of the hairline over the crown and down to the nape.
+  const an = atan2(X, Y * 0.69 - Z * 0.72 + 0.012), back = -(Y * 0.72 + Z * 0.69), l = an * 11 + 1.6 * sin(back * 30 + an * 2) + 0.8 * sin(back * 71 + an * 5); d -= 0.0040 * (abs(sin(l)) - 0.55) + 0.0022 * (abs(sin(l * 2.3 + 1)) - 0.5) + 0.0015 * sin(l * 5.1 + back * 60);
   // Hairline: high on the brow, round the temples, in front of the ears.
   const line = Z - 0.060 + 0.55 * max(0, 0.062 - Y) + 1.1 * max(0, 0.020 - Y) * 0.6 - 0.10 * (ax / 0.07) ** 2 * 0.12, nape = -Y - 0.088 + 0.012 * sin(X * 90 + 1) + 0.006 * sin(X * 210);
   return smax(smax(d, line, 0.010), nape, 0.010);
@@ -158,26 +159,27 @@ export function hair(x, y, z) {
 
 // ---- from field to mesh ------------------------------------------------------------------------------------------
 // Which bones move a point: the nearest one, shared across a joint with its neighbour. Bones are numbered as in pose.js.
-export const BONES = ['pelvis', 'belly', 'chest', 'neck', 'head']; for (const s of 'LR') for (const n of ['clav', 'arm', 'fore', 'twist', 'hand', 'fingers', 'thigh', 'shin', 'foot', 'toes']) BONES.push(n + s);
+export const BONES = ['pelvis', 'belly', 'chest', 'neck', 'head']; for (const s of 'LR') for (const n of ['clav', 'arm', 'fore', 'twist', 'hand', 'fingers', 'thigh', 'shin', 'foot', 'toes', 'delt', 'glut']) BONES.push(n + s);
 export const B = Object.fromEntries(BONES.map((n, i) => [n, i]));
-const share = (x, w) => sstep(-w, w, x);
+const share = (x, w) => sstep(-w, w, x), collar = (x, Y) => share(Y - 0.37, 0.07) * share(x - 0.080, 0.050) * 0.72; // what the collar bone moves, on trunk and neck alike
 function weigh(x, y, z, out) {
-  const left = x >= 0, o = left ? 0 : 10; x = abs(x); const w = new Map(), put = (n, v) => { if (v > 0.002) w.set(n, (w.get(n) || 0) + v); }, side = (n) => B[n + 'L'] + o;
+  const left = x >= 0, o = left ? 0 : 12; x = abs(x); const w = new Map(), put = (n, v) => { if (v > 0.002) w.set(n, (w.get(n) || 0) + v); }, side = (n) => B[n + 'L'] + o;
   const dT = trunk(x, y, z), dN = neck(x, y, z), dH = head(x, y, z), dL = min(leg(x, y, z), foot(x, y, z)), dA = min(arm(x, y, z), hand(x, y, z)); trunkAt(x, y, z); const Y = ty;
   // Each part has its own say, and where two of them meet they hand over gradually, so nothing can tear.
   const top = min(dH, dN), kH = share(min(dT, dA) - top, 0.020) * share(Y - 0.40, 0.03), kA = (1 - kH) * share(min(dT, dL) - dA, 0.034), kL = (1 - kH - kA) * share(dT - dL, 0.034), kT = max(0, 1 - kH - kA - kL);
-  if (kH > 0.002) { headAt(x, y, z); const h = share(hy - 0.005 + 0.25 * hz, 0.040), n = share(Y - 0.490, 0.045); put(B.head, kH * h); put(B.neck, kH * (1 - h) * n); put(B.chest, kH * (1 - h) * (1 - n)); }
+  if (kH > 0.002) { headAt(x, y, z); const h = share(hy - 0.005 + 0.25 * hz, 0.040), n = share(Y - 0.495, 0.045), u = kH * (1 - h) * (1 - n), c = collar(x, Y); put(B.head, kH * h); put(B.neck, kH * (1 - h) * n); put(side('clav'), u * c); put(B.chest, u * (1 - c)); }
   if (kA > 0.002) {
-    into(UA, x, y, z); const t = a; into(FA, x, y, z); const q = a; into(HA, x, y, z); const l = a, e = share((t - A + q) * 0.5, 0.040), r = share(t - 0.034, 0.062), hd = share(l, 0.022), fg = share(l - 0.095, 0.022), tw = sstep(0.35, 0.95, q / F), v = kA * r, f = v * e * (1 - hd);
-    put(side('clav'), kA * (1 - r) * 0.72); put(B.chest, kA * (1 - r) * 0.28); put(side('arm'), v * (1 - e)); put(side('fore'), f * (1 - tw)); put(side('twist'), f * tw); put(side('hand'), v * e * hd * (1 - fg)); put(side('fingers'), v * e * hd * fg);
+    into(UA, x, y, z); const t = a; into(FA, x, y, z); const q = a; into(HA, x, y, z); const l = a, e = share((t - A + q) * 0.5, 0.040), r0 = share(t + 0.004, 0.046), r1 = share(t - 0.078, 0.052), r = r0 * r1, hd = share(l, 0.022), fg = share(l - 0.095, 0.022), tw = sstep(0.35, 0.95, q / F), v = kA * r, f = v * e * (1 - hd);
+    put(side('clav'), kA * (1 - r0) * 0.72); put(B.chest, kA * (1 - r0) * 0.28); put(side('delt'), kA * r0 * (1 - r1)); // half way round with the arm, so that the shoulder keeps its shape
+    put(side('arm'), v * (1 - e)); put(side('fore'), f * (1 - tw)); put(side('twist'), f * tw); put(side('hand'), v * e * hd * (1 - fg)); put(side('fingers'), v * e * hd * fg);
   }
   if (kL > 0.002) {
-    into(TH, x, y, z); const t = a, fr = b; into(SH, x, y, z); const q = a, k = share((t - T + q) * 0.5, 0.045), r = share(t - 0.045 - 0.25 * fr, 0.080), ft = share(q - S + 0.005, 0.030), px = x - ankle[0], pz = z - ankle[2], to = share(px * FT.t[0] + pz * FT.t[2] - 0.105, 0.018) * share(0.09 - y, 0.03), v = kL * r;
-    put(B.pelvis, kL * (1 - r)); put(side('thigh'), v * (1 - k)); put(side('shin'), v * k * (1 - ft)); put(side('foot'), v * k * ft * (1 - to)); put(side('toes'), v * k * ft * to);
+    into(TH, x, y, z); const t = a, fr = b; into(SH, x, y, z); const q = a, k = share((t - T + q) * 0.5, 0.045), r0 = share(t - 0.005 - 0.25 * fr, 0.060), r1 = share(t - 0.110 - 0.25 * fr, 0.065), r = r0 * r1, ft = share(q - S + 0.005, 0.030), px = x - ankle[0], pz = z - ankle[2], to = share(px * FT.t[0] + pz * FT.t[2] - 0.105, 0.018) * share(0.09 - y, 0.03), v = kL * r;
+    put(B.pelvis, kL * (1 - r0)); put(side('glut'), kL * r0 * (1 - r1)); put(side('thigh'), v * (1 - k)); put(side('shin'), v * k * (1 - ft)); put(side('foot'), v * k * ft * (1 - to)); put(side('toes'), v * k * ft * to);
   }
   if (kT > 0.002) {
-    const cl = share(Y - 0.37, 0.07) * share(x - 0.080, 0.050) * 0.72, p = share(Y - 0.060, 0.065), c0 = share(Y - 0.185, 0.080), n = share(Y - 0.500, 0.040), v = kT * (1 - cl); into(TH, x, y, z); const th = 0.5 * share(0.03 - (dL - dT), 0.03) * share(0.03 - Y, 0.06) * share(a - 0.04, 0.05);
-    put(side('clav'), kT * cl); put(side('thigh'), v * th); put(B.pelvis, v * (1 - th) * (1 - p)); put(B.belly, v * (1 - th) * p * (1 - c0)); put(B.chest, v * (1 - th) * c0 * (1 - n)); put(B.neck, v * (1 - th) * n);
+    const cl = collar(x, Y), p = share(Y - 0.060, 0.065), c0 = share(Y - 0.185, 0.080), n = share(Y - 0.495, 0.045), v = kT * (1 - cl); into(TH, x, y, z); const th = share(0.03 - (dL - dT), 0.03) * share(0.03 - Y, 0.06) * share(a - 0.04, 0.05);
+    put(side('clav'), kT * cl); put(side('glut'), v * th); put(B.pelvis, v * (1 - th) * (1 - p)); put(B.belly, v * (1 - th) * p * (1 - c0)); put(B.chest, v * (1 - th) * c0 * (1 - n)); put(B.neck, v * (1 - th) * n);
   }
   const l = [...w].sort((p, q) => q[1] - p[1]).slice(0, 4); let sum = 0; for (const q of l) sum += q[1]; for (let i = 0; i < 4; i++) { out[i] = l[i] ? l[i][0] : 0; out[i + 4] = l[i] ? l[i][1] / sum : 0; }
 }
@@ -193,19 +195,22 @@ export function edges(x, y, z) {
 }
 
 export function buildBody(detail = 1) {
-  const out = []; const piece = (f, lo, hi, h, tol, keep, kind) => {
-    let m = surfaceNets(f, lo, hi, h, 1.35); if (tol) m = simplify(m, tol, h * 7, 6); const n = m.pos.length / 3, used = new Int32Array(n).fill(-1), idx = []; let k = 0;
+  // edge: where a finer piece ends. It dives a hair's breadth under the coarser one there, so its rim never shows.
+  const out = []; const piece = (f, lo, hi, h, tol, keep, kind, edge, pin) => {
+    let m = surfaceNets(f, lo, hi, h, 1.35); if (tol) m = simplify(m, tol, h * 7, 6, pin); const n = m.pos.length / 3, used = new Int32Array(n).fill(-1), idx = []; let k = 0;
     for (let i = 0; i < m.idx.length; i += 3) { const v = [m.idx[i], m.idx[i + 1], m.idx[i + 2]]; if (keep && !v.some((q) => keep(m.pos[q * 3], m.pos[q * 3 + 1], m.pos[q * 3 + 2]))) continue; for (const q of v) { if (used[q] < 0) used[q] = k++; idx.push(used[q]); } }
     const pos = new Float32Array(k * 3), nrm = new Float32Array(k * 3), bi = new Uint8Array(k * 4), bw = new Uint8Array(k * 4), ex = new Float32Array(k * 4), w = [];
-    for (let i = 0; i < n; i++) { const j = used[i]; if (j < 0) continue; const p = [m.pos[i * 3], m.pos[i * 3 + 1], m.pos[i * 3 + 2]], q = [m.nrm[i * 3], m.nrm[i * 3 + 1], m.nrm[i * 3 + 2]]; pos.set(p, j * 3); nrm.set(q, j * 3); weigh(p[0], p[1], p[2], w); if (kind === 2) { w[0] = B.head; w[4] = 1; w[5] = w[6] = w[7] = 0; } let sum = 0; for (let c = 0; c < 4; c++) { bi[j * 4 + c] = w[c]; const v = c < 3 ? Math.round(w[c + 4] * 255) : 255 - sum; bw[j * 4 + c] = max(0, v); sum += v; } const e = kind ? [-1, -1] : edges(p[0], p[1], p[2]); ex.set([hollow(kind === 1 ? (x, y, z) => min(shorts(x, y, z), body(x, y, z) + 0.004) : body, p, q), kind, e[0], e[1]], j * 4); }
+    for (let i = 0; i < n; i++) { const j = used[i]; if (j < 0) continue; const p = [m.pos[i * 3], m.pos[i * 3 + 1], m.pos[i * 3 + 2]], q = [m.nrm[i * 3], m.nrm[i * 3 + 1], m.nrm[i * 3 + 2]]; if (kind === 1) { let sum = 0; for (let c = 0; c < 4; c++) { const L = w[c] === B.shinL || w[c] === B.thighL, R = w[c] === B.shinR || w[c] === B.thighR; if (L || R) w[c] = L ? B.thighL : B.thighR; else if (w[c] > B.belly && w[c] !== B.glutL && w[c] !== B.glutR) w[c + 4] = 0; sum += w[c + 4]; } for (let c = 4; c < 8; c++) w[c] /= sum || 1; } // cloth hangs on hips and thighs only
+      let dip = edge ? 0.0022 * sstep(-0.013, -0.002, edge(p[0], p[1], p[2])) : 0; if (!kind && p[1] > 0.4 && p[1] < 1.0 && shorts(p[0], p[1], p[2]) < 0.002) { into(TH, abs(p[0]), p[1], p[2]); dip = 0.011 * sstep(0.29, 0.22, a) * sstep(0.03, -0.02, ty); } // skin draws back a little under the shorts
+      pos.set([p[0] - q[0] * dip, p[1] - q[1] * dip, p[2] - q[2] * dip], j * 3); nrm.set(q, j * 3); weigh(p[0], p[1], p[2], w); if (kind === 2) { w[0] = B.head; w[4] = 1; w[5] = w[6] = w[7] = 0; } let sum = 0; for (let c = 0; c < 4; c++) { bi[j * 4 + c] = w[c]; const v = c < 3 ? Math.round(w[c + 4] * 255) : 255 - sum; bw[j * 4 + c] = max(0, v); sum += v; } const e = kind ? [-1, -1] : edges(p[0], p[1], p[2]); ex.set([hollow(kind === 1 ? (x, y, z) => min(shorts(x, y, z), body(x, y, z) + 0.004) : body, p, q), kind, e[0], e[1]], j * 4); }
     out.push({ pos, nrm, bi, bw, ex, idx: new Uint32Array(idx), kind });
   };
   const h = 0.0115 / detail, inBox = (c, r) => (x, y, z) => max(abs(abs(x) - c[0]) - r[0], abs(y - c[1]) - r[1], abs(z - c[2]) - r[2]);
   const hc = mad(wrist, HA.t, 0.085), hr = [0.13, 0.13, 0.13], fc = [0.36, 0.05, 0.055], fr = [0.13, 0.075, 0.165], kc = add(J.head, mul(HUP, 0.055)), kr = [0.13, 0.135, 0.15], H = inBox(hc, hr), Ft = inBox(fc, fr), K = inBox([0, kc[1], kc[2]], kr);
-  const lo = [-0.86, -0.03, -0.42], hi = [0.86, 1.62, 0.52]; piece(body, lo, hi, h, 0.0007, (x, y, z) => min(H(x, y, z), Ft(x, y, z), K(x, y, z)) > -0.016, 0);
-  for (const s of [1, -1]) { const bx = (c, r, hh) => { const cx = s * c[0]; piece(body, [cx - r[0], c[1] - r[1], c[2] - r[2]], [cx + r[0], c[1] + r[1], c[2] + r[2]], hh, 0.0003, (x, y, z) => (x * s > 0), 0); }; bx(hc, hr, 0.0052 / detail); bx(fc, fr, 0.0062 / detail); }
-  piece(body, [-kr[0], kc[1] - kr[1], kc[2] - kr[2]], [kr[0], kc[1] + kr[1], kc[2] + kr[2]], 0.0044 / detail, 0.00022, null, 0);
-  piece(shorts, [-0.34, 0.42, -0.36], [0.34, 0.98, 0.30], 0.0085 / detail, 0.0005, null, 1);
+  const lo = [-0.86, -0.03, -0.42], hi = [0.86, 1.62, 0.52]; piece(body, lo, hi, h, 0.0007, (x, y, z) => min(H(x, y, z), Ft(x, y, z), K(x, y, z)) > -0.016, 0, null, (x, y, z) => min(H(x, y, z) + 0.02, Ft(x, y, z) + 0.02, K(x, y, z)) < 0.055); // fine triangles all along the seams, so that both sides bend alike
+  for (const s of [1, -1]) { const bx = (c, r, hh, ed) => { const cx = s * c[0]; piece(body, [cx - r[0], c[1] - r[1], c[2] - r[2]], [cx + r[0], c[1] + r[1], c[2] + r[2]], hh, 0.0003, (x, y, z) => (x * s > 0), 0, ed); }; bx(hc, hr, 0.0052 / detail, H); bx(fc, fr, 0.0062 / detail, Ft); }
+  piece(body, [-kr[0], kc[1] - kr[1], kc[2] - kr[2]], [kr[0], kc[1] + kr[1], kc[2] + kr[2]], 0.0044 / detail, 0.00022, null, 0, K);
+  piece(shorts, [-0.40, 0.40, -0.36], [0.40, 0.98, 0.46], 0.0085 / detail, 0.0005, null, 1);
   piece(hair, [-0.12, kc[1] - 0.13, kc[2] - 0.17], [0.12, kc[1] + 0.17, kc[2] + 0.14], 0.0048 / detail, 0.0003, null, 2);
   // One mesh of them all.
   let nv = 0, ni = 0; for (const m of out) { nv += m.pos.length / 3; ni += m.idx.length; } const r = { pos: new Float32Array(nv * 3), nrm: new Float32Array(nv * 3), bi: new Uint8Array(nv * 4), bw: new Uint8Array(nv * 4), ex: new Float32Array(nv * 4), idx: new Uint32Array(ni) }; let v = 0, i = 0;

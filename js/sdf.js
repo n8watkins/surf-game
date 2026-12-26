@@ -150,10 +150,11 @@ export function surfaceNets(f, lo, hi, h, slack = 1.3) {
 
 // Thin out vertices wherever the surface is flat enough that nobody will miss them. A vertex goes when its whole
 // ring lies within `tol` of its tangent plane; folds keep every vertex they need. Survivors do not move, so they stay
-// exactly on the surface with exact normals.
-export function simplify({ pos, nrm, idx }, tol, maxEdge, passes = 5) {
+// exactly on the surface with exact normals. pin(x, y, z) tells where to leave everything as it is.
+export function simplify({ pos, nrm, idx }, tol, maxEdge, passes = 5, pin = null) {
   const nv = pos.length / 3, nt = idx.length / 3, tri = Int32Array.from(idx), alive = new Uint8Array(nt).fill(1), maxE2 = maxEdge * maxEdge;
   const start = new Int32Array(nv + 1), fill = new Int32Array(nv + 1), list = new Int32Array(nt * 3), lock = new Uint8Array(nv), cost = new Float32Array(nv);
+  const held = pin && Uint8Array.from({ length: nv }, (_, i) => (pin(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]) ? 1 : 0));
   const STEPS = 32, bin = new Int32Array(STEPS + 1), order = new Int32Array(nv), ring = [], far = [];
   const d2 = (a, b) => { a *= 3; b *= 3; const x = pos[a] - pos[b], y = pos[a + 1] - pos[b + 1], z = pos[a + 2] - pos[b + 2]; return x * x + y * y + z * z; };
   // True when the triangle agrees with the surface normal at its corners, is no sliver and has no edge too long.
@@ -179,7 +180,7 @@ export function simplify({ pos, nrm, idx }, tol, maxEdge, passes = 5) {
       if (e > cost[b]) cost[b] = e;
     }
     // Flattest first.
-    const step = (i) => (start[i + 1] > start[i] && cost[i] < tol ? ((cost[i] / tol) * STEPS) | 0 : -1);
+    const step = (i) => (start[i + 1] > start[i] && cost[i] < tol && !(held && held[i]) ? ((cost[i] / tol) * STEPS) | 0 : -1);
     for (let i = 0; i < nv; i++) bin[step(i) + 1]++;
     bin[0] = 0; for (let i = 1; i <= STEPS; i++) bin[i] += bin[i - 1];
     const many = bin[STEPS]; for (let i = 0; i < nv; i++) { const q = step(i); if (q >= 0) order[bin[q]++] = i; }

@@ -30,8 +30,9 @@ void main(){
   vec3 N=normalize(vN), V=normalize(uCam.xyz-vP), alb, P=vB; float ao=clamp(vE.x,0.10,1.0), kind=vE.y, rough=0.42, f0=0.028, sss=0.0, thin=0.0; float L=length(uCam.xyz-vP), fine=smoothstep(9.0,2.5,L);
   vec3 h=P-${v(J.head)}; float X=h.x, ax=abs(X), Y=dot(h,${v(FRAME.HUP)})-0.075, Z=dot(h,${v(FRAME.HFR)})-0.012; vec3 bump=vec3(nz(P*vec3(90.0)),nz(P*vec3(90.0)+17.0),nz(P*vec3(90.0)+41.0))-0.5;
   bool suit=uWear.x>1.5; if(suit&&kind>0.5&&kind<1.5) discard; float past=suit?vE.w:vE.z; float cloth=uWear.x>0.5?smoothstep(0.0012,-0.0012,past):0.0;
+  if(kind>0.5&&kind<1.5&&dot(N,V)<0.0) N=-N; // cloth has two sides
   if(kind>1.5){ // hair: dark at the root, bleached at the ends
-    float an=atan(X,Y+0.02), s=nz(vec3(an*26.0,Z*22.0,4.0))*0.45+nz(vec3(an*90.0,Z*26.0,9.0))*0.35+nz(vec3(an*210.0,Z*34.0,2.0))*0.2*fine; alb=uHair*(0.30+1.2*s)*(0.75+0.5*smoothstep(0.03,-0.09,Z)); rough=0.50; f0=0.035; ao*=0.55+0.6*s; N=normalize(N+vec3(nz(vec3(an*90.0,Z*20.0,1.0))-0.5,0.0,nz(vec3(an*90.0,Z*20.0,5.0))-0.5)*0.55); }
+    float an=atan(X,Y*0.69-Z*0.72+0.012), al=Y*0.72+Z*0.69, s=nz(vec3(an*26.0,al*22.0,4.0))*0.45+nz(vec3(an*90.0,al*26.0,9.0))*0.35+nz(vec3(an*210.0,al*34.0,2.0))*0.2*fine; alb=uHair*(0.30+1.2*s)*(0.75+0.5*smoothstep(0.03,-0.09,al)); rough=0.55; f0=0.035; ao*=0.55+0.6*s; N=normalize(N+vec3(nz(vec3(an*90.0,al*20.0,1.0))-0.5,0.0,nz(vec3(an*90.0,al*20.0,5.0))-0.5)*0.40*fine); }
   else if(kind>0.5&&!suit){ // shorts
     vec3 q=P-${v(J.pelvis)}, pl=vec3(ax,P.y,P.z)-${v(J.hip)}; float y=dot(q,${v(FRAME.UP)}), t=dot(pl,${v(FRAME.TH.t)}), wv=0.006*sin(atan(dot(pl,${v(FRAME.TH.s)}),dot(pl,${v(FRAME.TH.f)}))*5.0); float s1=smoothstep(0.0015,0.0,abs(t-0.236-wv)-0.013), s2=smoothstep(0.0015,0.0,abs(t-0.200-wv)-0.0035); alb=mix(uC1,uC2,max(s1,s2)); float wb=smoothstep(0.030,0.033,y); alb=mix(alb,uC1*0.45,wb); float tie=smoothstep(0.0025,0.0015,abs(ax-0.010-0.10*abs(y-0.048)))*step(0.036,y)*step(0.0,q.z); alb=mix(alb,uC2,tie); alb*=0.88+0.16*nz(P*vec3(420.0,380.0,420.0)); rough=0.58; f0=0.035; N=normalize(N+bump*0.10*fine); }
   else {
@@ -51,7 +52,7 @@ void main(){
   float sh=shadowAt(vP,normalize(vN))*uMe.w, nl=dot(N,uSun.xyz); vec3 lit=max(nl,0.0)*vec3(sh); if(sss>0.0){ vec3 w=vec3(0.34,0.13,0.07)*sss; lit=mix(lit,clamp((nl+w)/(1.0+w)/(1.0+w),0.0,1.0)*sh,sss); }
   vec3 amb=around(N)*ao; amb=mix(amb,amb*pow(vec3(ao),vec3(-0.25,0.05,0.10)),sss); // light in the folds of skin comes out red
   float back=pow(1.0-max(dot(N,V),0.0),3.0)*pow(max(dot(-V,uSun.xyz),0.0),2.0); vec3 col=alb*(uSunCol.rgb*lit+amb)+uSunCol.rgb*uMe.w*back*0.22*mix(vec3(1.0),alb*3.0,0.6);
-  float wet=uWear.y*smoothstep(0.42,0.75,nz(P*vec3(60.0,38.0,60.0))*0.6+nz(P*vec3(170.0,90.0,170.0))*0.4); col+=gloss(N,V,mix(rough,0.16,wet*0.8),f0,sh,ao);
+  float wet=uWear.y*smoothstep(0.42,0.75,nz(P*vec3(60.0,38.0,60.0))*0.6+nz(P*vec3(170.0,90.0,170.0))*0.4); col+=gloss(N,V,mix(rough,0.16,wet*(kind>1.5?0.25:0.8)),f0,sh,ao);
   o=vec4(airy(col,vP),uAlpha); }`;
 const SHADOW_VS = SKIN_VS + `uniform mat4 uL; void main(){ gl_Position=uL*vec4(skinned(),1.0); }`;
 const NONE_FS = `void main(){}`;

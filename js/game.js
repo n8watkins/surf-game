@@ -45,7 +45,7 @@ export class Game {
   // Fade out, do it, fade in. What is asked for meanwhile comes after; of several things only the last.
   async change(f) { if (this.busy) { this.then = f; return; } this.busy = true; this.to = 1; const t = performance.now(); while (this.fade < 0.98 && performance.now() - t < 700) await new Promise((r) => setTimeout(r, 16)); try { await f(); } finally { this.busy = false; const g = this.then; this.then = null; if (g) this.change(g); else this.to = 0; } }
   title() { this.change(() => { this.state = 'title'; this.place(this.at < 0 ? 0 : this.at); this.ride.endless = true; this.cine.first(); this.input.live = false; this.ui.show('title'); }); }
-  pick(i) { this.store.last = BREAKS[i].id; this.store.save(); clearTimeout(this.later); if (i !== this.at) this.later = setTimeout(() => this.change(() => { this.place(i); this.ride.endless = true; this.cine.first(); }), 160); }
+  pick(i) { this.store.last = BREAKS[i].id; this.store.save(); this.ui.breaks(); clearTimeout(this.later); if (i !== this.at) this.later = setTimeout(() => this.change(() => { this.place(i); this.ride.endless = true; this.cine.first(); }), 160); }
   surf(i = this.at) { clearTimeout(this.later); this.change(() => { this.state = 'run'; this.place(i); this.ride1(this.break, this.set.help ? 1 : 0.15); this.live(); this.ui.show('run'); this.ui.say(this.break.name, 1.8); }); }
   learn() { clearTimeout(this.later); this.change(() => { this.state = 'lesson'; this.place(0); this.ride1(SCHOOL); this.lesson = new Lesson(this.ride); this.live(); this.ui.show('lesson'); }); }
   again() { if (this.state === 'lesson' || (this.state === 'pause' && this.from === 'lesson')) this.learn(); else this.surf(); }
